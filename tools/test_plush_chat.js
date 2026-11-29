@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '../clawd_pet/main.js'), 'utf8');
-const start = src.indexOf('async function sendToChat(text) {');
+const start = src.indexOf('async function sendToChat(text, selectedChatId) {');
 const end = src.indexOf('// ==================== 养成', start);
 assert(start >= 0 && end > start);
 const routine = src.slice(start, end);
