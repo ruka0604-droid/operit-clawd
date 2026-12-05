@@ -14,7 +14,7 @@
         { "name": "anim", "type": "string", "description": "可选，同时播放的动作，名称同 clawd_play（如 happy / shy / love / think / error）", "required": false }
       ] },
     { "name": "clawd_play",
-      "description": { "zh": "让 Clawd 播放一个动作，一段时间后回到待机。动作（贴边时自动换成对应 mini 版）：反应 happy love shy dizzy annoyed error wake notify left right double_jump；日常 idle look reading yawn doze bubble sweeping carrying designing coffee headphones low_battery collapse sleep；工作 think typing juggling ultrathink building debugger wizard outlaw；贴边专用 mini_idle mini_peek mini_alert mini_happy mini_sleep mini_enter mini_typing mini_crabwalk", "en": "Play an animation on Clawd." },
+      "description": { "zh": "让 Clawd 播放一个动作，一段时间后回到待机。动作（贴边时自动换成对应 mini 版）：毛绒动作 shy（害羞）、love（讨抱抱）、kiss（亲亲）、error（委屈）、yawn（犯困）、notify（受惊）。反应 happy love kiss shy dizzy annoyed error wake notify left right double_jump；日常 idle look reading yawn doze bubble sweeping carrying designing coffee headphones low_battery collapse sleep；工作 think typing juggling ultrathink building debugger wizard outlaw；贴边专用 mini_idle mini_peek mini_alert mini_happy mini_sleep mini_enter mini_typing mini_crabwalk", "en": "Play an animation on Clawd." },
       "parameters": [
         { "name": "name", "type": "string", "description": "动作名", "required": true },
         { "name": "durationMs", "type": "number", "description": "可选，持续毫秒，默认 3000", "required": false }

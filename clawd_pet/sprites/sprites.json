@@ -10,5 +10,103 @@
       8
     ],
     "loop": true
+  },
+  "ai_happy": {
+    "fps": 20,
+    "hold": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "loop": false
+  },
+  "ai_shy": {
+    "fps": 50,
+    "hold": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+    ],
+    "loop": false
+  },
+  "ai_cuddle": {
+    "fps": 50,
+    "hold": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+    ],
+    "loop": false
+  },
+  "ai_kiss": {
+    "fps": 50,
+    "hold": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+    ],
+    "loop": false
+  },
+  "ai_sad": {
+    "fps": 50,
+    "hold": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+    ],
+    "loop": false
+  },
+  "ai_sleepy": {
+    "fps": 50,
+    "hold": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+    ],
+    "loop": false
+  },
+  "ai_surprised": {
+    "fps": 50,
+    "hold": [
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+    ],
+    "loop": false
   }
 }

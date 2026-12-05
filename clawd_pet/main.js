@@ -46,9 +46,13 @@ const NEO_MAP = {
   edge_carrying: 'neo_edge_toast', edge_sweeping: 'neo_edge_toast', edge_toast: 'neo_edge_toast',
   fling: 'neo_fling', mini_slide: 'neo_edge'
 };
-// V0.1 preview: reuse one sprite for every existing animation state.
-// Keep state names and interaction logic unchanged for later artwork expansion.
+// Free-mode actions with dedicated plush artwork. Edge and work states use idle.
 for (const state of Object.keys(NEO_MAP)) NEO_MAP[state] = 'ai_idle';
+Object.assign(NEO_MAP, {
+  happy: 'ai_happy', shy: 'ai_shy', love: 'ai_cuddle', kiss: 'ai_kiss',
+  error: 'ai_sad', yawn: 'ai_sleepy', doze: 'ai_sleepy', notify: 'ai_surprised',
+  poke_huh: 'ai_surprised'
+});
 function skinNeo() { return true; }   // 只剩像素皮肤
 async function buildSpr() {
   if (!skinNeo()) return {};
@@ -64,6 +68,9 @@ async function buildSpr() {
       return { src: 'sprites/' + f + '.png?v=' + v, fps: +c.fps || 4, loop: c.loop !== false, hold: c.hold || null };
     });
     if (arr.length) out[k] = arr;
+  }
+  if (out.idle) {
+    for (const state of Object.keys(NEO_MAP)) if (!out[state]) out[state] = out.idle;
   }
   return out;
 }
@@ -183,8 +190,8 @@ async function loadSettings() {
   return settings;
 }
 // ==================== 像素素材：首次运行（或升级）时从包里释放到 CFG_DIR/sprites ====================
-const SPRITE_VER = 'plush-preview-0.1.5';
-const SHIP_SPRITES = ['ai_idle'];
+const SPRITE_VER = 'plush-preview-0.1.8';
+const SHIP_SPRITES = ['ai_idle', 'ai_happy', 'ai_shy', 'ai_cuddle', 'ai_kiss', 'ai_sad', 'ai_sleepy', 'ai_surprised'];
 let spriteInfo = '';
 async function copyOver(src, dst) {
   try { const r = await Tools.Files.copy(src, dst); if (!(r && r.success === false)) return; } catch (e) { }
@@ -372,7 +379,7 @@ const MOOD_ANIM = {
   precious: 'love', caught: 'notify', announce: 'notify', qrcode: 'designing', working: 'typing',
   letter: 'carrying', whisper: 'shy', boba: 'coffee', deadline: 'ultrathink'
 };
-const ANIM_NAMES = ('happy love shy dizzy annoyed error wake notify left right double_jump ' +
+const ANIM_NAMES = ('happy love kiss shy dizzy annoyed error wake notify left right double_jump ' +
   'idle look reading yawn doze bubble sweeping carrying designing coffee headphones low_battery collapse sleep ' +
   'think typing juggling ultrathink building debugger wizard outlaw surf toast jelly talk spin walk wave').split(' ');
 // 一些顺手的别名，AI 写错也能认
@@ -595,7 +602,7 @@ const GUIDE_ID = 'clawd_tag_guide';
 function tagGuideText() {
   return '【毛绒阿衡桌宠】用户桌面上有一个毛绒阿衡桌宠。想让它做动作或替你在桌面说句话时，在回复里写（独占一行）：\n' +
     '<clawd anim="动作">一句简短的话（可留空）</clawd>\n' +
-    '动作：happy love shy dizzy annoyed error notify double_jump look reading yawn doze bubble coffee headphones collapse sleep think typing juggling ultrathink building wizard surf toast jelly。' +
+    '动作：happy love kiss shy dizzy annoyed error notify double_jump look reading yawn doze bubble coffee headphones collapse sleep think typing juggling ultrathink building wizard surf toast jelly。' +
     '一条回复最多 3 个，会按出现顺序连播（每句话跟着自己的动作出来）；只在情绪或场景合适时用，不要每句都加。';
 }
 function promptMode() {
@@ -716,7 +723,7 @@ async function buildPetHtml() {
   const I = settings.idle || {};
   const cfg = { sleepAfterMs: Math.max(1, settings.pet.sleepAfterMin) * 60000,
                 idleVariety: I.variety !== false, idleGapSec: +I.gapSec || 60, musicIdle: !!I.music, leanDeg: settings.pet.leanDeg == null ? 12 : +settings.pet.leanDeg, leanShift: settings.pet.leanShift == null ? 6 : +settings.pet.leanShift,
-                locked: lockedAnims() };
+                rapidCount: settings.poke.rapidCount, locked: lockedAnims() };
   const sm = String(settings.pet.startMode || 'free');
   const init = sm.indexOf('mini:') === 0
     ? "clawdInit('mini'," + JSON.stringify(sm.slice(5)) + ");"
@@ -914,7 +921,9 @@ const LINE_MOODS = [
   ['dizzy',   /晕|转圈圈|眼冒金星|@_@/],
   ['annoyed', /哼|干嘛|生气|气死|烦|别戳|报警|讨厌|不理你|凶|💢|😠|😤/],
   ['error',   /呜|哭|难过|伤心|委屈|疼|痛|555|😢|😭|心碎/],
-  ['shy',     /喜欢|爱你|贴贴|在呢|嘿嘿|害羞|摸摸|抱抱|❤|♥|💕|🥰|😳|♡/],
+  ['kiss',    /亲亲|亲一下|啵啵|😘/],
+  ['love',    /讨抱抱|抱抱/],
+  ['shy',     /喜欢|爱你|贴贴|在呢|嘿嘿|害羞|摸摸|❤|♥|💕|🥰|😳|♡/],
   ['notify',  /吓|啊！|诶！|哇！|！！|😱|天哪/],
   ['happy',   /开心|哈哈|好耶|耶|太好了|嘻嘻|😆|😄|🎉/]
 ];
@@ -1009,28 +1018,24 @@ async function sendToChat(text, selectedChatId) {
 // ==================== 养成 ====================
 const STATS_PATH = CFG_DIR + '/stats.json';
 const LEVELS = [0, 30, 80, 160, 300, 500, 800, 1200];
-const LEVEL_NAMES = ['初相识', '点头之交', '渐熟悉', '好朋友', '老朋友', '挚友', '灵魂伙伴', '命中注定'];
-// 动作图鉴：need 为空 = 一开始就有
-const UNLOCKS = [
-  { anim: 'look', name: '东张西望', need: null },
-  { anim: 'reading', name: '看书', need: null },
-  { anim: 'yawn', name: '打哈欠', need: null },
-  { anim: 'bubble', name: '吹泡泡', need: { chats: 10 } },
-  { anim: 'coffee', name: '喝咖啡', need: { days: 2 }, how: '早上发呆' },
-  { anim: 'sweeping', name: '扫地', need: { pokes: 30 } },
-  { anim: 'carrying', name: '搬箱子', need: { chats: 30 } },
-  { anim: 'designing', name: '画画', need: { days: 5 } },
-  { anim: 'love', name: '爱心眼', need: { level: 2 }, how: '长按' },
-  { anim: 'headphones', name: '听歌', need: { level: 3 } },
-  { anim: 'outlaw', name: '牛仔', need: { nights: 3 }, how: '深夜发呆' },
-  { anim: 'wizard', name: '魔法', need: { level: 5 } }
+const LEVEL_NAMES = ['口袋初见', '认得你的手', '挨着你坐', '给你留个抱抱', '一起看书', '枕着围巾打盹', '把心事说给你', '口袋里的家'];
+const LEVEL_NOTES = [
+  '刚住进口袋，两只爪爪还摆得端端正正。', '一碰到那撮呆毛，他就抬头找阿岚。',
+  '往你手边挪了一点，刚好能靠着你的手指。', '两只小胳膊张开，等你来接。',
+  '你翻过一页，他也跟着低一下头。', '格子围巾折一折，正好是个小枕头。',
+  '悄悄推起眼镜，凑过来听你说完。', '从口袋里探出头来。阿岚，我们到家啦。'
 ];
-// 像素皮肤：图鉴显示的名字跟着素材走（解锁条件不变）
-const UNLOCK_NEO = {
-  bubble: { name: '打盹冒泡' }, coffee: { name: '充电' }, sweeping: { name: '散步' },
-  carrying: { name: '挥手' }, love: { name: '害羞' }, outlaw: { name: '转圈圈' }, wizard: { name: '变水母' }
-};
-function unlockName(u) { return (skinNeo() && UNLOCK_NEO[u.anim] && UNLOCK_NEO[u.anim].name) || u.name; }
+// The catalog describes the actual free-mode sprites. Rules apply to natural gestures.
+const UNLOCKS = [
+  { anim: 'idle', name: '待机眨眼', how: '安静坐着时' },
+  { anim: 'happy', name: '开心抬手', how: '轻戳时轮到' },
+  { anim: 'notify', name: '受惊', how: '轻戳时轮到' },
+  { anim: 'shy', name: '害羞', how: '轻戳或长按' },
+  { anim: 'error', name: '委屈', how: '短时间连续单戳' },
+  { anim: 'yawn', name: '犯困', how: '发呆时偶尔打哈欠' },
+  { anim: 'love', name: '讨抱抱', need: { level: 2 }, how: '长按时轮到' },
+  { anim: 'kiss', name: '亲亲', need: { longPress: 3 }, how: '长按时轮到' }
+];
 let stats = null, pendingCheer = [], countedMsgKeys = [];
 function today() {
   const d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -1049,23 +1054,34 @@ async function readStatsFile() {
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
+// Retain old collection keys for the user's history. Only the current catalog
+// contributes to its displayed total. Shared actions keep their earned unlocks.
+function restoreCatalog(record) {
+  stats = normStats(record);
+  const old = stats.unlocked;
+  if (!stats.plushCatalogVersion && record) stats.clawdCatalogHistory = old.slice();
+  const eligible = computeUnlocked();
+  stats.unlocked = UNLOCKS.filter(u => old.includes(u.anim) || eligible.includes(u.anim)).map(u => u.anim);
+  stats.plushCatalogVersion = 1;
+}
 async function loadStats() {
-  const s = await readStatsFile();
-  stats = normStats(s);
-  if (!s || !stats.unlocked.length) { stats.unlocked = computeUnlocked(); touchDay(); await writeText(STATS_PATH, JSON.stringify(stats)); }
+  const record = await readStatsFile();
+  restoreCatalog(record);
+  if (!record) touchDay();
+  if (!record || !record.plushCatalogVersion) await writeText(STATS_PATH, JSON.stringify(stats));
   return stats;
 }
 // 钩子可能跑在另一个 JS 环境里，各有一份内存。所以每次都以文件为准：读 → 改 → 立刻写，串行执行
 let statsChain = Promise.resolve(), lastStatsSync = 0;
 function adoptStats(d) {          // 换成文件里的最新数据；别处带来的升级/解锁在这里补播
   const beforeLv = levelOf(stats.xp), old = stats.unlocked.slice();
-  stats = normStats(d);
+  restoreCatalog(d);
   const lv = levelOf(stats.xp);
   if (lv > beforeLv) pendingCheer.push('亲密度升级！Lv' + (lv + 1) + ' ' + LEVEL_NAMES[lv]);
   const fresh = stats.unlocked.filter(function (a) { return old.indexOf(a) < 0; });
   fresh.forEach(function (a) {
     const u = UNLOCKS.filter(function (x) { return x.anim === a; })[0];
-    if (u) pendingCheer.push('解锁新动作：' + unlockName(u) + (u.how ? '（' + u.how + '）' : ''));
+    if (u) pendingCheer.push('解锁新动作：' + u.name + (u.how ? '（' + u.how + '）' : ''));
   });
   if (fresh.length && hostReady) evalPet('window.clawdSetLocked&&window.clawdSetLocked(' + JSON.stringify(lockedAnims()) + ')');
 }
@@ -1086,6 +1102,7 @@ function needGap(n) {   // 还差多少：返回文字，满足返回 ''
   if (n.pokes && stats.pokes < n.pokes) return '再戳 ' + (n.pokes - stats.pokes) + ' 下';
   if (n.days && daysKnown() < n.days) return '认识第 ' + n.days + ' 天';
   if (n.level && levelOf(stats.xp) + 1 < n.level) return '亲密度 Lv' + n.level;
+  if (n.longPress && stats.longPress < n.longPress) return '再摸 ' + (n.longPress - stats.longPress) + ' 次';
   if (n.nights && stats.nights < n.nights) return '再熬夜 ' + (n.nights - stats.nights) + ' 次';
   return '';
 }
@@ -1136,7 +1153,7 @@ function checkUnlocks(beforeLv) {
   if (lv > beforeLv) pendingCheer.push('亲密度升级！Lv' + (lv + 1) + ' ' + LEVEL_NAMES[lv]);
   fresh.forEach(function (a) {
     const u = UNLOCKS.filter(function (x) { return x.anim === a; })[0];
-    pendingCheer.push('解锁新动作：' + unlockName(u) + (u.how ? '（' + u.how + '）' : ''));
+    pendingCheer.push('解锁新动作：' + u.name + (u.how ? '（' + u.how + '）' : ''));
   });
   if (fresh.length && hostReady) evalPet('window.clawdSetLocked&&window.clawdSetLocked(' + JSON.stringify(lockedAnims()) + ')');
 }
@@ -1146,7 +1163,7 @@ function levelInfo() {
            pct: hi ? Math.round((stats.xp - lo) * 100 / (hi - lo)) : 100 };
 }
 function nextUnlock() {
-  for (const u of UNLOCKS) { if (stats.unlocked.indexOf(u.anim) < 0) return { name: unlockName(u), gap: needGap(u.need) }; }
+  for (const u of UNLOCKS) { if (stats.unlocked.indexOf(u.anim) < 0) return { name: u.name, gap: needGap(u.need) }; }
   return null;
 }
 // 桌面长按：气泡里弹一张像素小卡
@@ -1178,7 +1195,7 @@ function flushCheer() {
 // 档案页用的素材：PNG 序列帧（canvas 逐帧画）
 async function arcPic(anim, cls, ver) {
   if (skinNeo()) {
-    let f = NEO_MAP['idle_' + anim] || NEO_MAP[anim];
+    let f = NEO_MAP[anim];
     if (Array.isArray(f)) f = f[0];
     if (f) {
       let cfg = arcPic.cfg;
@@ -1199,7 +1216,6 @@ const ARC_JS = '<script>(function(){var L=[].slice.call(document.querySelectorAl
   'if(c.classList.contains("locked")){d();return;}s();};im.src=c.dataset.src;});})();</script>';
 
 async function buildArchive() {
-  touchDay();
   const L = levelInfo(), cells = 16, on = Math.round(L.pct / 100 * cells);
   let bar = '';
   for (let i = 0; i < cells; i++) bar += '<b' + (i < on ? ' class="on"' : '') + '></b>';
@@ -1211,7 +1227,7 @@ async function buildArchive() {
     const got = stats.unlocked.indexOf(u.anim) >= 0;
     const img = await arcPic(u.anim, got ? '' : 'locked', ver);
     tiles += '<div class="tile' + (got ? '' : ' lock') + '"><div class="pic">' + img + '</div>' +
-      '<div class="nm">' + (got ? unlockName(u) : '？？？') + '</div>' +
+      '<div class="nm">' + (got ? u.name : '？？？') + '</div>' +
       '<div class="hw">' + (got ? (u.how || '发呆时') : needGap(u.need)) + '</div></div>';
   }
   const stat = function (k, v) { return '<div class="st"><div class="v">' + v + '</div><div class="k">' + k + '</div></div>'; };
@@ -1234,14 +1250,15 @@ async function buildArchive() {
     '.nm{font-weight:bold;font-size:12px;margin-top:3px}.hw{font-size:10px;color:#8C7266}.lock .nm{color:#A88B7D}' +
     '</style></head><body>' +
     '<div class="box"><div class="hd"><div class="face">' + face + '</div><div>' +
-    '<div class="t1">CLAWD</div><div class="t2">Lv' + L.lv + ' · ' + L.name + '</div>' +
+    '<div class="t1">毛绒阿衡</div><div class="t2">Lv' + L.lv + ' · ' + L.name + '</div>' +
     '<div class="t3">认识第 ' + daysKnown() + ' 天 · 来过 ' + stats.activeDays + ' 天</div></div></div>' +
+    '<div class="t3">' + LEVEL_NOTES[L.lv - 1] + '</div>' +
     '<div class="bar">' + bar + '</div><div class="t3">' + (L.hi ? 'XP ' + L.xp + ' / ' + L.hi : 'XP ' + L.xp + ' · 已满级') + '</div></div>' +
     '<div class="box"><div class="sec">今天</div><div class="grid">' +
     stat('聊天', stats.day.chats) + stat('被戳', stats.day.pokes) + stat('摸摸', stats.day.longPress) + '</div></div>' +
     '<div class="box"><div class="sec">一共</div><div class="grid">' +
     stat('聊天', stats.chats) + stat('被戳', stats.pokes) + stat('摸摸', stats.longPress) + '</div><div style="height:8px"></div><div class="grid">' +
-    stat('熬夜', stats.nights) + stat('图鉴', stats.unlocked.length + '/' + UNLOCKS.length) + stat('认识', daysKnown() + '天') + '</div></div>' +
+    stat('相伴', stats.activeDays + '天') + stat('图鉴', stats.unlocked.length + '/' + UNLOCKS.length) + stat('认识', daysKnown() + '天') + '</div></div>' +
     '<div class="box"><div class="sec">动作图鉴</div><div class="grid">' + tiles + '</div></div>' +
     ARC_JS + '</body></html>';
   const path = CFG_DIR + '/archive.html';
@@ -1285,14 +1302,10 @@ function onPoke(n) {
   const P = settings.poke;
   if (pokeWindow.length >= P.rapidCount) {
     pokeWindow = [];
-    const rl = pick(P.rapidLines);   // 连戳：按台词情绪来（别戳了=生气，头好晕=转晕），默认生气
-    sayText(rl, { anim: lineMood(rl) || 'annoyed' });
-  } else if (pokeWindow.length === 2) {
-    // 戳第二下：不再撒花，继续疑惑就好
-  } else if (Math.random() < 0.45) {
+    sayText(pick(P.rapidLines), { quiet: true });
+  } else if (pokeWindow.length !== 2 && Math.random() < 0.45) {
     const line = pick(P.lines);
-    const m = lineMood(line);   // 台词有情绪就换成对应动作，没有就让疑惑接着播
-    setTimeout(function () { if (!speech.current && !busy) sayText(line, m ? { anim: m } : { quiet: true }); }, 1100);
+    setTimeout(function () { if (!speech.current && !busy) sayText(line, { quiet: true }); }, 1100);
   }
 }
 
@@ -1370,7 +1383,7 @@ function reg(name, fn) {
 
 reg('status', async function () {
   return {
-    ok: true, version: '0.1.5', hostReady: hostReady, hostError: hostError, lastTickError: lastTickError,
+    ok: true, version: '0.1.8', hostReady: hostReady, hostError: hostError, lastTickError: lastTickError,
     native: hostReady ? nativeState() : null, busy: busy,
     speaking: speech.current, queue: speech.queue.length,
     chat: settings.chat, lastReplyAt: lastReply.at, lastEvent: lastEvent,
@@ -1379,14 +1392,14 @@ reg('status', async function () {
 });
 reg('get_config', async function () { return { ok: true, settings: settings }; });
 reg('archive', async function () {
-  if (!stats) await loadStats(); else await syncStats();
+  await bump('visit');
   const a = await buildArchive();
-  return { ok: true, url: 'file://' + a.path + '?t=' + Date.now(), level: a.level, unlocked: a.unlocked, total: a.total,
+  return { ok: true, actions: UNLOCKS.map(u => ({ name: u.name, anim: u.anim })), url: 'file://' + a.path + '?t=' + Date.now(), level: a.level, unlocked: a.unlocked, total: a.total,
            next: a.next, today: stats.day, totals: { chats: stats.chats, pokes: stats.pokes, longPress: stats.longPress,
            nights: stats.nights, days: daysKnown(), activeDays: stats.activeDays } };
 });
 reg('set_config', async function (p) {
-  const pageCfg = function () { return JSON.stringify([settings.pet, settings.idle]); };
+  const pageCfg = function () { return JSON.stringify([settings.pet, settings.idle, settings.poke.rapidCount]); };
   const before = pageCfg();
   const previous = settings;
   settings = normalizePreviewSettings(deepMerge(settings, p.patch || {}));

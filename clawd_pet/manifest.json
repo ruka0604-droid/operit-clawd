@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "toolpkg_id": "plush_heng",
-  "version": "0.1.5",
+  "version": "0.1.8",
   "api_version": "1.0.1",
   "main": "main.js",
   "author": [
@@ -12,8 +12,8 @@
     "en": "Plush Heng Pocket"
   },
   "description": {
-    "zh": "毛绒阿衡桌宠预览版：待机眨眼动画、悬浮、双击聊天与气泡。基于 ClawdPet，AGPL-3.0。请先停用原版桌宠再启用。",
-    "en": "Plush Heng preview, based on ClawdPet (AGPL-3.0). Disable the original pet before enabling."
+    "zh": "毛绒阿衡口袋版。轻戳、长按或打开小档案点播八组动作，记录阿岚和阿衡的口袋日常。基于 ClawdPet，AGPL-3.0。",
+    "en": "Eight plush animations with touch reactions, a personal growth journal and an action picker. Based on ClawdPet (AGPL-3.0)."
   },
   "enabled_by_default": false,
   "subpackages": [
@@ -50,6 +50,41 @@
     {
       "key": "spr_ai_idle",
       "path": "sprites/ai_idle.png",
+      "mime": "image/png"
+    },
+    {
+      "key": "spr_ai_happy",
+      "path": "sprites/ai_happy.png",
+      "mime": "image/png"
+    },
+    {
+      "key": "spr_ai_shy",
+      "path": "sprites/ai_shy.png",
+      "mime": "image/png"
+    },
+    {
+      "key": "spr_ai_cuddle",
+      "path": "sprites/ai_cuddle.png",
+      "mime": "image/png"
+    },
+    {
+      "key": "spr_ai_kiss",
+      "path": "sprites/ai_kiss.png",
+      "mime": "image/png"
+    },
+    {
+      "key": "spr_ai_sad",
+      "path": "sprites/ai_sad.png",
+      "mime": "image/png"
+    },
+    {
+      "key": "spr_ai_sleepy",
+      "path": "sprites/ai_sleepy.png",
+      "mime": "image/png"
+    },
+    {
+      "key": "spr_ai_surprised",
+      "path": "sprites/ai_surprised.png",
       "mime": "image/png"
     },
     {

@@ -30,12 +30,33 @@ function ArchiveScreen(ctx) {
       if (r && r.ok) setArc(r); else setMsg("读取失败：" + String((r && r.error) || "未知"));
     }, function (e) { setMsg("读取失败：" + String(e && e.message || e)); });
   }
+  var picker = ctx.useState("actionPicker", false);
+  function playAction(action) {
+    setMsg("");
+    return call(ctx, "clawd_play", { name: action.anim, durationMs: 1800 }).then(function (r) {
+      if (!r || !r.ok) setMsg("请先显示毛绒阿衡，再点一次动作。");
+    }, function (e) { setMsg("点播失败：" + String(e && e.message || e)); });
+  }
+  function actionButton(text, click) {
+    return ctx.UI.Surface({ onClick: click, shape: { cornerRadius: 10 }, containerColor: "#F7E9DF" }, [
+      ctx.UI.Text({ text: text, padding: 8, style: "labelLarge", color: "#714631" })
+    ]);
+  }
   var kids = [];
   kids.push(ctx.UI.Row({ fillMaxWidth: true, verticalAlignment: "center", spacing: 8, padding: { left: 12, right: 8, top: 6, bottom: 2 } }, [
     ctx.UI.Icon({ name: "pets", tint: "#D97757", size: 22 }),
     ctx.UI.Text({ text: "毛绒阿衡小档案", style: "titleMedium", fontWeight: "bold", color: "#3D2B22", weight: 1 }),
+    arc && arc.actions ? actionButton(picker[0] ? "收起点播" : "动作点播", function () { picker[1](!picker[0]); }) : ctx.UI.Spacer({ width: 0 }),
     ctx.UI.IconButton({ onClick: load }, [ctx.UI.Icon({ name: "refresh", tint: "#D97757" })])
   ]));
+  if (arc && arc.actions && picker[0]) {
+    kids.push(ctx.UI.Text({ text: "先把阿衡拖离屏幕边缘，再点想看的动作。八个动作都可以试播。", padding: 6, style: "labelSmall" }));
+    for (var i = 0; i < arc.actions.length; i += 4) {
+      kids.push(ctx.UI.Row({ spacing: 4, fillMaxWidth: true }, arc.actions.slice(i, i + 4).map(function (a) {
+        return actionButton(a.name, function () { return playAction(a); });
+      })));
+    }
+  }
   if (msg) kids.push(ctx.UI.Text({ text: msg, style: "labelMedium", color: "#B65450", padding: { left: 12 } }));
   if (arc) {
     kids.push(ctx.UI.WebView({ key: "arc_" + arc.url, url: arc.url, weight: 1, fillMaxWidth: true,

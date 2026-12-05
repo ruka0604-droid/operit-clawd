@@ -145,7 +145,7 @@ function miniOf(name) {
   if (mode !== 'mini') return name;
   if (/^mini_/.test(name)) return name;
   if (SPR['edge_' + name]) return 'edge_' + name;   // 像素皮肤：有专门的贴边版就用它
-  if (/^(happy|love|shy|wake|double_jump|celebrate)$/.test(name)) return 'mini_happy';
+  if (/^(happy|love|kiss|shy|wake|double_jump|celebrate)$/.test(name)) return 'mini_happy';
   if (/^(error|notify|dizzy|annoyed|left|right)$/.test(name)) return 'mini_alert';
   if (/^(sleep|collapse|doze)$/.test(name)) return 'mini_sleep';
   if (name === 'think') return 'mini_peek';   // 贴边时思考 = 探头张望
@@ -228,6 +228,22 @@ function setMode(m, s) {
   w.className = m === 'mini' ? 'mini' : '';
 }
 
+var singlePokes = [], pokeIndex = 0, holdIndex = 0;
+function plushPoke() {
+  var now = Date.now();
+  singlePokes = singlePokes.filter(function (time) { return now - time < 3000; });
+  singlePokes.push(now);
+  if (singlePokes.length >= (CFG.rapidCount || 4)) {
+    singlePokes = [];
+    return 'error';
+  }
+  return ['happy', 'notify', 'shy'][pokeIndex++ % 3];
+}
+function plushHold() {
+  var available = ['shy', 'love', 'kiss'].filter(unlocked);
+  return available[holdIndex++ % available.length];
+}
+
 // ===== 宿主回调（触摸） =====
 window.clawd = function (e) {
   var wasAsleep = touchActive();
@@ -238,18 +254,13 @@ window.clawd = function (e) {
     case 'drag':      clearTimeout(flashTimer); flashing = false; setMode('free'); play('drag', true); break;
     case 'poke':
       if (wasAsleep && !work) { flash(mode === 'mini' ? 'mini_peek' : 'wake', 2600); break; }
-      var huh = Math.random() < 0.18;   // 偶尔：被戳了一脸问号
       if (mode === 'mini') {
         wobble();
-        if (huh && SPR.edge_poke_huh) flash('edge_poke_huh', 2400);
-        else flash('mini_peek', SPR.mini_peek ? 1600 : 3000);
-      }
-      else if (SPR.poke_huh) flash('poke_huh', 2000);   // 正常状态被戳：固定歪头疑惑
-      else flash(Math.random() < 0.5 ? 'left' : 'right', 1800);
+        flash('mini_peek', 1600);
+      } else flash(plushPoke(), 1800);
       break;
     case 'longpress':
-      if (mode === 'mini') flash('mini_happy', 2600);
-      else flash(unlocked('love') && Math.random() < 0.4 ? 'love' : 'shy', 3000);
+      flash(mode === 'mini' ? 'mini_happy' : plushHold(), 2400);
       break;
     case 'edgeslide':   // 贴边按住上下滑：播 neo_edge（扯一下、贴着）
       clearTimeout(flashTimer); flashing = true; play('mini_slide', true); break;

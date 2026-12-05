@@ -4,7 +4,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 
 var ANIM_ZH = {
-  happy: "开心", love: "比心", shy: "害羞", dizzy: "晕乎乎", annoyed: "哼", error: "呜呜",
+  happy: "开心", love: "讨抱抱", kiss: "亲亲", shy: "害羞", dizzy: "晕乎乎", annoyed: "哼", error: "呜呜",
   wake: "伸懒腰", notify: "注意！", left: "往左躲", right: "往右躲", double_jump: "蹦起来",
   idle: "发呆", look: "东张西望", reading: "看书", yawn: "打哈欠", doze: "打盹", bubble: "吹泡泡",
   sweeping: "扫地", carrying: "搬东西", designing: "画图", coffee: "喝咖啡", headphones: "听歌",
