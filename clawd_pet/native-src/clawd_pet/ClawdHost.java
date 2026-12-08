@@ -610,11 +610,14 @@ public final class ClawdHost {
                                 callPet("doubletap");
                             } else {
                                 lastUpAt = now;
+                                // Capture this tap before the double-tap delay; MotionEvent is recycled.
+                                final float tapX = Math.max(0f, Math.min(1f, e.getX() / Math.max(1, v.getWidth())));
+                                final float tapY = Math.max(0f, Math.min(1f, e.getY() / Math.max(1, v.getHeight())));
                                 pendingPoke = new Runnable() {
                                     @Override public void run() {
                                         pendingPoke = null;
                                         synchronized (LOCK) { pokeCount++; }
-                                        callPet("poke");
+                                        callPetPoke(tapX, tapY);
                                     }
                                 };
                                 UI.postDelayed(pendingPoke, doubleTapMs);
@@ -835,6 +838,13 @@ public final class ClawdHost {
     private static void callPet(String evt) {
         if (petView == null) return;
         try { petView.evaluateJavascript("window.clawd&&window.clawd('" + evt + "')", null); }
+        catch (Throwable ignored) {}
+    }
+
+    // Keep the first argument compatible with older animation pages.
+    private static void callPetPoke(float x, float y) {
+        if (petView == null) return;
+        try { petView.evaluateJavascript("window.clawd&&window.clawd('poke'," + x + "," + y + ")", null); }
         catch (Throwable ignored) {}
     }
 
